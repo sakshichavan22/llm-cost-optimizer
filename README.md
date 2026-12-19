@@ -29,7 +29,7 @@ Meterline is a cost optimization dashboard that helps users explore model pricin
 Clone the repository:
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/sakshichavan22/llm-cost-optimizerL
 ```
 
 Navigate into the project:
