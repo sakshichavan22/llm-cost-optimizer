@@ -105,3 +105,13 @@ Savings figures are estimates based on configured assumptions and should not be 
 The application is deployed using Vercel:
 
 https://llm-cost-optimizer-lake.vercel.app/
+## Application Screenshots
+
+### 1. Dashboard
+![Meterline Dashboard](screenshots/01-dashboard.png)
+
+### 2. Optimization Strategies
+![Meterline Optimization](screenshots/02-optimization.png)
+
+### 3. Cost Analysis
+![Meterline Cost Analysis](screenshots/03-cost-analysis.png)
