@@ -142,14 +142,16 @@ function App() {
 
         <p className="nav-heading">WORKSPACE</p>
 
-        <nav className="navigation">
+        <nav className="navigation" aria-label="Main navigation">
           {navigation.map((item) => (
             <button
               key={item.name}
+              type="button"
               className={`nav-item ${active === item.name ? "active" : ""}`}
               onClick={() => setActive(item.name)}
+              aria-current={active === item.name ? "page" : undefined}
             >
-              <span className="nav-icon">{item.icon}</span>
+              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
               {item.name}
               {item.name === "Reports" && (
                 <span className="nav-count">3</span>
@@ -160,17 +162,21 @@ function App() {
 
         <p className="nav-heading settings-heading">PREFERENCES</p>
 
-        <button className="nav-item" onClick={() => setActive("Settings")}>
-          <span className="nav-icon">⚙</span>
+        <button
+          type="button"
+          className="nav-item"
+          onClick={() => setActive("Settings")}
+        >
+          <span className="nav-icon" aria-hidden="true">⚙</span>
           Settings
         </button>
 
         <div className="sidebar-bottom">
           <div className="help-card">
-            <div className="help-icon">?</div>
+            <div className="help-icon" aria-hidden="true">?</div>
             <strong>Need help?</strong>
             <p>Explore our documentation and guides.</p>
-            <button onClick={() => setActive("Help Center")}>
+            <button type="button" onClick={() => setActive("Help Center")}>
               Visit help center →
             </button>
           </div>
@@ -181,7 +187,7 @@ function App() {
               <strong>My Account</strong>
               <span>Administrator</span>
             </div>
-            <span className="profile-dots">•••</span>
+            <span className="profile-dots" aria-hidden="true">•••</span>
           </div>
         </div>
       </aside>
@@ -197,7 +203,14 @@ function App() {
               <span className="status-dot"></span>
               All systems operational
             </div>
-            <button className="icon-button" title="Notifications">♧</button>
+            <button
+              type="button"
+              className="icon-button"
+              title="Notifications"
+              aria-label="Notifications"
+            >
+              ♧
+            </button>
             <div className="top-avatar">SC</div>
           </div>
         </header>
@@ -214,12 +227,14 @@ function App() {
 
             <div className="header-buttons">
               <button
+                type="button"
                 className="secondary-button"
                 onClick={() => setShowCalculator(!showCalculator)}
               >
                 + Add workload
               </button>
               <button
+                type="button"
                 className="primary-button"
                 onClick={() => window.print()}
               >
@@ -236,7 +251,9 @@ function App() {
                   <p>Change your workload assumptions to estimate spending.</p>
                 </div>
                 <button
+                  type="button"
                   className="close-button"
+                  aria-label="Close workload calculator"
                   onClick={() => setShowCalculator(false)}
                 >
                   ✕
@@ -396,10 +413,13 @@ function App() {
                       <h3>Spending overview</h3>
                       <p>Illustrative monthly comparison (sample data)</p>
                     </div>
-                    <select defaultValue="6 months">
-                      <option>6 months</option>
-                      <option>12 months</option>
-                    </select>
+                    <div>
+                      <label htmlFor="spending-period">Spending period</label>
+                      <select id="spending-period" defaultValue="6 months">
+                        <option value="6 months">6 months</option>
+                        <option value="12 months">12 months</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="chart-legend">
@@ -511,6 +531,7 @@ function App() {
                       <p>Sample provider distribution (not live billing data)</p>
                     </div>
                     <button
+                      type="button"
                       className="text-button"
                       onClick={() => setActive("Models")}
                     >
@@ -540,9 +561,7 @@ function App() {
                             <span>{percentages[index]}% of sample total</span>
                           </div>
                           <div className="provider-progress">
-                            <i
-                              style={{ width: `${percentages[index]}%` }}
-                            ></i>
+                            <i style={{ width: `${percentages[index]}%` }}></i>
                           </div>
                         </div>
                       );
