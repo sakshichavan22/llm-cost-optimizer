@@ -1,20 +1,24 @@
 # Meterline — LLM Cost Optimizer
 
-A React and TypeScript application designed to help teams understand and explore ways to reduce Large Language Model (LLM) API costs.
+Meterline is a React and TypeScript prototype that helps users estimate LLM API spending and explore potential cost optimization strategies.
 
-## Project Overview
+**Live Demo:** https://llm-cost-optimizer-lake.vercel.app/
 
-Meterline is a cost optimization dashboard that helps users explore model pricing, estimate workload expenses, and understand potential cost-saving strategies.
+**GitHub Repository:** https://github.com/sakshichavan22/llm-cost-optimizer
 
-## Current Features
+## Features Implemented
 
-- Dashboard for viewing LLM cost information.
-- Model and provider overview.
+- LLM cost overview dashboard.
+- Six model provider categories.
 - Workload cost calculator.
-- Model optimization calculations.
-- Routing, caching, and batch savings calculations.
+- Model downgrade recommendations.
+- Intelligent routing estimates.
+- Prompt caching estimates.
+- Batch processing estimates.
+- Committed capacity configuration overview.
+- Cost analysis and report export.
 - Workload input validation.
-- Automated validation tests using Vitest.
+- Automated unit tests.
 
 ## Technology Stack
 
@@ -24,15 +28,15 @@ Meterline is a cost optimization dashboard that helps users explore model pricin
 - HTML and CSS
 - Vitest
 
-## Installation and Setup
+## Getting Started
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/sakshichavan22/llm-cost-optimizerL
+git clone https://github.com/sakshichavan22/llm-cost-optimizer.git
 ```
 
-Navigate into the project:
+Navigate to the project:
 
 ```bash
 cd llm-cost-optimizer
@@ -44,47 +48,60 @@ Install dependencies:
 npm install
 ```
 
-Start the development server:
+Start the application:
 
 ```bash
 npm run dev
 ```
 
-Open the local URL displayed in the terminal.
-
 ## Testing
 
-Run automated tests:
+Run tests:
 
 ```bash
 npm test
 ```
 
-Build the project:
+Create a production build:
 
 ```bash
 npm run build
 ```
 
-## Project Structure
+Latest verified result: 20 automated tests passed and production build successful.
 
-```text
-llm-cost-optimizer/
-├── src/
-│   ├── data/
-│   │   └── models.ts
-│   ├── engine/
-│   │   ├── costOptimizer.ts
-│   │   ├── workloadValidation.ts
-│   │   └── workloadValidation.test.ts
-│   ├── types/
-│   │   └── workload.ts
-│   ├── App.tsx
-│   └── App.css
-├── package.json
-└── README.md
-```
+## Architecture and Documentation
 
-## Development Status
+- ARCHITECTURE.md — Application architecture.
+- BUILD_LOG.md — Development log.
+- DECISIONS.md — Technical decisions.
+- PRICING_SOURCES.md — Pricing references.
+- MODEL_TIERS.md — Model comparison and tiers.
+- PROMPTS.md — Prompt documentation.
+- TESTS.md — Automated testing.
+- RETRO.md — Project retrospective.
+- GTM.md — Go-to-market strategy.
+- UNIT_ECONOMICS.md — Business assumptions.
+- CUSTOMER_CONVERSATIONS.md — Customer research status.
+- LANDING_COPY.md — Landing page copy.
+- METRICS.md — Product metrics.
 
-This project is under development. Pricing verification, additional optimization workflows, deployment, and remaining assignment documentation must be completed and validated before production use.
+## Current Limitations
+
+This submission is a frontend prototype. It does not currently include a production backend, AI-powered natural-language workload intake, persistent lead storage, transactional email, public shareable reports, or historical report storage.
+
+Savings figures are estimates based on configured assumptions and should not be interpreted as guaranteed real-world savings. Customer interviews have not yet been conducted.
+
+## Future Improvements
+
+- Add secure server-side AI integration.
+- Implement backend lead capture and storage.
+- Add shareable reports and historical report persistence.
+- Improve pricing data coverage and validation.
+- Conduct customer interviews and incorporate feedback.
+
+## Deployment
+
+The application is deployed using Vercel:
+
+https://llm-cost-optimizer-lake.vercel.app/
