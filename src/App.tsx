@@ -5,7 +5,7 @@ import {
   calculateCachingSavings,
   calculateBatchSavings,
 } from "./engine/costOptimizer";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 
 const providers = [
@@ -40,6 +40,32 @@ type ParsedWorkload = {
   inferredFields: string[];
 };
 
+const STORAGE_KEY = "meterline-saved-workloads";
+
+function loadSavedWorkloads(): ParsedWorkload[] {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (!saved) return [];
+
+    const parsed = JSON.parse(saved);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter(
+      (item): item is ParsedWorkload =>
+        item &&
+        typeof item.id === "string" &&
+        typeof item.name === "string" &&
+        typeof item.monthlyRequests === "number" &&
+        typeof item.inputTokens === "number" &&
+        typeof item.outputTokens === "number"
+    );
+  } catch {
+    return [];
+  }
+}
+
 function App() {
   const [active, setActive] = useState("Overview");
   const [requests, setRequests] = useState(100000);
@@ -55,6 +81,24 @@ function App() {
   const [parsedWorkloads, setParsedWorkloads] = useState<ParsedWorkload[]>([]);
   const [selectedWorkload, setSelectedWorkload] = useState(-1);
   const [appliedWorkloadName, setAppliedWorkloadName] = useState("");
+
+  // Saved workloads are loaded from browser storage.
+  const [savedWorkloads, setSavedWorkloads] =
+    useState<ParsedWorkload[]>(loadSavedWorkloads);
+
+  // Automatically persist saved workloads.
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(savedWorkloads)
+      );
+    } catch {
+      setParseError(
+        "Unable to save workloads in this browser. Check available storage."
+      );
+    }
+  }, [savedWorkloads]);
 
   async function handleParseWorkload() {
     if (!description.trim()) {
@@ -84,11 +128,34 @@ function App() {
       }
 
       if (!Array.isArray(data.workloads) || data.workloads.length === 0) {
-        throw new Error("No workloads were extracted. Please try manual entry.");
+        throw new Error(
+          "No workloads were extracted. Please try manual entry."
+        );
       }
 
-      setParsedWorkloads(data.workloads);
+      const validWorkloads: ParsedWorkload[] = data.workloads;
+
+      setParsedWorkloads(validWorkloads);
       setSelectedWorkload(0);
+
+      // Save newly analyzed workloads without duplicating existing IDs.
+      setSavedWorkloads((previous) => {
+        const combined = [...previous];
+
+        validWorkloads.forEach((workload) => {
+          const existingIndex = combined.findIndex(
+            (item) => item.id === workload.id
+          );
+
+          if (existingIndex >= 0) {
+            combined[existingIndex] = workload;
+          } else {
+            combined.push(workload);
+          }
+        });
+
+        return combined;
+      });
     } catch (error) {
       setParseError(
         error instanceof Error
@@ -100,7 +167,10 @@ function App() {
     }
   }
 
-  function applyParsedWorkload(workload: ParsedWorkload, index: number) {
+  function applyParsedWorkload(
+    workload: ParsedWorkload,
+    index: number
+  ) {
     setRequests(workload.monthlyRequests);
     setInputTokens(workload.inputTokens);
     setOutputTokens(workload.outputTokens);
@@ -108,6 +178,12 @@ function App() {
     setAppliedWorkloadName(workload.name);
     setShowCalculator(true);
     setActive("Overview");
+  }
+
+  function deleteSavedWorkload(id: string) {
+    setSavedWorkloads((previous) =>
+      previous.filter((workload) => workload.id !== id)
+    );
   }
 
   const currentModel = {
@@ -226,9 +302,13 @@ function App() {
               onClick={() => setActive(item.name)}
               aria-current={active === item.name ? "page" : undefined}
             >
-              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="nav-icon" aria-hidden="true">
+                {item.icon}
+              </span>
               {item.name}
-              {item.name === "Reports" && <span className="nav-count">3</span>}
+              {item.name === "Reports" && (
+                <span className="nav-count">3</span>
+              )}
             </button>
           ))}
         </nav>
@@ -350,14 +430,16 @@ function App() {
               }}
             />
 
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "12px",
-              marginTop: "12px"
-            }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "12px",
+                marginTop: "12px",
+              }}
+            >
               <span style={{ fontSize: "12px", color: "#737b8e" }}>
                 {description.length}/4000 characters · Gemini API
               </span>
@@ -384,6 +466,72 @@ function App() {
               </p>
             )}
 
+            {/* Previously saved workloads */}
+            {savedWorkloads.length > 0 && (
+              <div style={{ marginTop: "22px" }}>
+                <div className="panel-header">
+                  <div>
+                    <h3>Saved workloads</h3>
+                    <p style={{ color: "#737b8e", fontSize: "13px" }}>
+                      Your previously analyzed workloads are saved in this
+                      browser.
+                    </p>
+                  </div>
+                  <span className="recommendation-count">
+                    {savedWorkloads.length}
+                  </span>
+                </div>
+
+                {savedWorkloads.map((workload) => (
+                  <div
+                    key={workload.id}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: "12px",
+                      flexWrap: "wrap",
+                      padding: "12px",
+                      marginTop: "10px",
+                      border: "1px solid #e1e5ee",
+                      borderRadius: "10px",
+                    }}
+                  >
+                    <div>
+                      <strong>{workload.name}</strong>
+                      <p style={{ fontSize: "12px", color: "#737b8e" }}>
+                        {workload.taskType} ·{" "}
+                        {workload.monthlyRequests.toLocaleString()} requests/month
+                      </p>
+                    </div>
+
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => {
+                          setParsedWorkloads([workload]);
+                          applyParsedWorkload(workload, 0);
+                        }}
+                      >
+                        Load workload
+                      </button>
+
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => deleteSavedWorkload(workload.id)}
+                        aria-label={`Delete ${workload.name}`}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Newly extracted workloads */}
             {parsedWorkloads.length > 0 && (
               <div style={{ marginTop: "22px" }}>
                 <h3>Extracted workloads</h3>
@@ -396,20 +544,23 @@ function App() {
                   <div
                     key={workload.id}
                     style={{
-                      border: selectedWorkload === index
-                        ? "2px solid #7564d8"
-                        : "1px solid #e1e5ee",
+                      border:
+                        selectedWorkload === index
+                          ? "2px solid #7564d8"
+                          : "1px solid #e1e5ee",
                       borderRadius: "10px",
                       padding: "16px",
                       marginTop: "12px",
                     }}
                   >
-                    <div style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: "12px",
-                      flexWrap: "wrap"
-                    }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: "12px",
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <strong>{workload.name}</strong>
                       <span style={{ fontSize: "12px", color: "#6555c7" }}>
                         {workload.taskType}
@@ -418,15 +569,21 @@ function App() {
 
                     <div className="calculator-grid" style={{ marginTop: "12px" }}>
                       <div>
-                        <strong>{workload.monthlyRequests.toLocaleString()}</strong>
+                        <strong>
+                          {workload.monthlyRequests.toLocaleString()}
+                        </strong>
                         <p>Monthly requests</p>
                       </div>
                       <div>
-                        <strong>{workload.inputTokens.toLocaleString()}</strong>
+                        <strong>
+                          {workload.inputTokens.toLocaleString()}
+                        </strong>
                         <p>Input tokens/request</p>
                       </div>
                       <div>
-                        <strong>{workload.outputTokens.toLocaleString()}</strong>
+                        <strong>
+                          {workload.outputTokens.toLocaleString()}
+                        </strong>
                         <p>Output tokens/request</p>
                       </div>
                       <div>
@@ -436,7 +593,13 @@ function App() {
                     </div>
 
                     {workload.inferredFields?.length > 0 && (
-                      <p style={{ fontSize: "12px", color: "#a36b17", marginTop: "10px" }}>
+                      <p
+                        style={{
+                          fontSize: "12px",
+                          color: "#a36b17",
+                          marginTop: "10px",
+                        }}
+                      >
                         Estimated fields: {workload.inferredFields.join(", ")}
                       </p>
                     )}
@@ -485,7 +648,9 @@ function App() {
                     type="number"
                     min="0"
                     value={requests}
-                    onChange={(e) => setRequests(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) =>
+                      setRequests(Math.max(0, Number(e.target.value)))
+                    }
                   />
                 </label>
 
@@ -495,7 +660,9 @@ function App() {
                     type="number"
                     min="0"
                     value={inputTokens}
-                    onChange={(e) => setInputTokens(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) =>
+                      setInputTokens(Math.max(0, Number(e.target.value)))
+                    }
                   />
                 </label>
 
@@ -505,7 +672,9 @@ function App() {
                     type="number"
                     min="0"
                     value={outputTokens}
-                    onChange={(e) => setOutputTokens(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) =>
+                      setOutputTokens(Math.max(0, Number(e.target.value)))
+                    }
                   />
                 </label>
 
@@ -516,7 +685,9 @@ function App() {
                     min="0"
                     step="0.01"
                     value={inputPrice}
-                    onChange={(e) => setInputPrice(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) =>
+                      setInputPrice(Math.max(0, Number(e.target.value)))
+                    }
                   />
                 </label>
 
@@ -527,7 +698,9 @@ function App() {
                     min="0"
                     step="0.01"
                     value={outputPrice}
-                    onChange={(e) => setOutputPrice(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) =>
+                      setOutputPrice(Math.max(0, Number(e.target.value)))
+                    }
                   />
                 </label>
               </div>
@@ -535,7 +708,10 @@ function App() {
               <p className="calculator-note">
                 Estimated current monthly cost:{" "}
                 <strong>
-                  ${currentCost.toLocaleString("en-US", { maximumFractionDigits: 2 })}
+                  $
+                  {currentCost.toLocaleString("en-US", {
+                    maximumFractionDigits: 2,
+                  })}
                 </strong>
               </p>
             </section>
@@ -549,7 +725,12 @@ function App() {
                     <span>Total monthly spend</span>
                     <span className="stat-icon purple">＄</span>
                   </div>
-                  <h2>${currentCost.toLocaleString("en-US", { maximumFractionDigits: 0 })}</h2>
+                  <h2>
+                    $
+                    {currentCost.toLocaleString("en-US", {
+                      maximumFractionDigits: 0,
+                    })}
+                  </h2>
                   <div className="stat-footer">
                     <span className="positive">Estimated</span>
                     <span>based on entered workload</span>
@@ -561,7 +742,12 @@ function App() {
                     <span>Optimized spend</span>
                     <span className="stat-icon green">⌁</span>
                   </div>
-                  <h2>${optimizedCost.toLocaleString("en-US", { maximumFractionDigits: 0 })}</h2>
+                  <h2>
+                    $
+                    {optimizedCost.toLocaleString("en-US", {
+                      maximumFractionDigits: 0,
+                    })}
+                  </h2>
                   <div className="stat-footer">
                     <span className="positive">↓ {savingsPercent.toFixed(1)}%</span>
                     <span>potential reduction</span>
@@ -573,7 +759,12 @@ function App() {
                     <span>Monthly savings</span>
                     <span className="stat-icon blue">↘</span>
                   </div>
-                  <h2>${savings.toLocaleString("en-US", { maximumFractionDigits: 0 })}</h2>
+                  <h2>
+                    $
+                    {savings.toLocaleString("en-US", {
+                      maximumFractionDigits: 0,
+                    })}
+                  </h2>
                   <div className="stat-footer">
                     <span className="positive">{savingsPercent.toFixed(1)}%</span>
                     <span>estimated savings</span>
@@ -609,8 +800,12 @@ function App() {
                   </div>
 
                   <div className="chart-legend">
-                    <span><i className="legend-current"></i> Sample current spend</span>
-                    <span><i className="legend-optimized"></i> Sample optimized spend</span>
+                    <span>
+                      <i className="legend-current"></i> Sample current spend
+                    </span>
+                    <span>
+                      <i className="legend-optimized"></i> Sample optimized spend
+                    </span>
                   </div>
 
                   <div className="chart">
@@ -628,8 +823,16 @@ function App() {
                         {chartData.map((item) => (
                           <div className="bar-group" key={item.month}>
                             <div className="bar-pair">
-                              <div className="bar current-bar" style={{ height: `${item.current}%` }} title="Illustrative current spend"></div>
-                              <div className="bar optimized-bar" style={{ height: `${item.optimized}%` }} title="Illustrative optimized spend"></div>
+                              <div
+                                className="bar current-bar"
+                                style={{ height: `${item.current}%` }}
+                                title="Illustrative current spend"
+                              ></div>
+                              <div
+                                className="bar optimized-bar"
+                                style={{ height: `${item.optimized}%` }}
+                                title="Illustrative optimized spend"
+                              ></div>
                             </div>
                             <span>{item.month}</span>
                           </div>
@@ -659,12 +862,22 @@ function App() {
                     <div>
                       <span className="impact-dot current-dot"></span>
                       Current spend
-                      <strong>${currentCost.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong>
+                      <strong>
+                        $
+                        {currentCost.toLocaleString("en-US", {
+                          maximumFractionDigits: 0,
+                        })}
+                      </strong>
                     </div>
                     <div>
                       <span className="impact-dot optimized-dot"></span>
                       Optimized spend
-                      <strong>${optimizedCost.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong>
+                      <strong>
+                        $
+                        {optimizedCost.toLocaleString("en-US", {
+                          maximumFractionDigits: 0,
+                        })}
+                      </strong>
                     </div>
                   </div>
 
@@ -672,7 +885,12 @@ function App() {
                     <span>✧</span>
                     <p>
                       Estimated monthly savings of{" "}
-                      <strong>${savings.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong>{" "}
+                      <strong>
+                        $
+                        {savings.toLocaleString("en-US", {
+                          maximumFractionDigits: 0,
+                        })}
+                      </strong>{" "}
                       through model optimization.
                     </p>
                   </div>
@@ -686,7 +904,11 @@ function App() {
                       <h3>Illustrative provider breakdown</h3>
                       <p>Sample provider distribution (not live billing data)</p>
                     </div>
-                    <button type="button" className="text-button" onClick={() => setActive("Models")}>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => setActive("Models")}
+                    >
                       View all →
                     </button>
                   </div>
@@ -698,7 +920,11 @@ function App() {
                       return (
                         <div className="provider-row" key={provider.name}>
                           <div className={`provider-logo ${provider.color}`}>
-                            {provider.name === "OpenAI" ? "O" : provider.name === "Anthropic" ? "A" : "G"}
+                            {provider.name === "OpenAI"
+                              ? "O"
+                              : provider.name === "Anthropic"
+                                ? "A"
+                                : "G"}
                           </div>
                           <div className="provider-info">
                             <strong>{provider.name}</strong>
@@ -731,7 +957,9 @@ function App() {
                     <div>
                       <strong>Use smaller models</strong>
                       <p>Route suitable tasks to lower-cost models.</p>
-                      <span>Estimated model savings: ${savings.toFixed(2)}/mo</span>
+                      <span>
+                        Estimated model savings: ${savings.toFixed(2)}/mo
+                      </span>
                     </div>
                   </div>
 
@@ -740,7 +968,10 @@ function App() {
                     <div>
                       <strong>Enable prompt caching</strong>
                       <p>Reduce repeated input token costs.</p>
-                      <span>Estimated savings: ${caching.savings.toFixed(2)}/mo (illustrative)</span>
+                      <span>
+                        Estimated savings: ${caching.savings.toFixed(2)}/mo
+                        (illustrative)
+                      </span>
                     </div>
                   </div>
 
@@ -749,7 +980,10 @@ function App() {
                     <div>
                       <strong>Use batch processing</strong>
                       <p>Move eligible non-urgent workloads to batch.</p>
-                      <span>Estimated savings: ${batch.savings.toFixed(2)}/mo (illustrative)</span>
+                      <span>
+                        Estimated savings: ${batch.savings.toFixed(2)}/mo
+                        (illustrative)
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -778,7 +1012,8 @@ function App() {
                   <h2>AI Cost Optimization Strategies</h2>
                   <p>
                     Review estimated strategies for reducing your LLM spending.
-                    Estimates use the current workload inputs and stated assumptions.
+                    Estimates use the current workload inputs and stated
+                    assumptions.
                   </p>
 
                   <div className="stats-grid">
@@ -786,34 +1021,45 @@ function App() {
                       <span>Model downgrade</span>
                       <h3>Calculated</h3>
                       <p>Recommended model: {optimization.recommendedModel}</p>
-                      <strong>Estimated savings: ${optimization.monthlySavings.toFixed(2)}</strong>
+                      <strong>
+                        Estimated savings: ${optimization.monthlySavings.toFixed(2)}
+                      </strong>
                     </div>
 
                     <div className="stat-card">
                       <span>Intelligent routing</span>
                       <h3>Estimate</h3>
-                      <p>Estimated routing savings: ${routing.savings.toFixed(2)} / month</p>
+                      <p>
+                        Estimated routing savings: ${routing.savings.toFixed(2)} / month
+                      </p>
                       <p>Uses the configured lower-cost model assumptions.</p>
                     </div>
 
                     <div className="stat-card">
                       <span>Prompt caching</span>
                       <h3>Estimate</h3>
-                      <p>Estimated savings: ${caching.savings.toFixed(2)} / month</p>
+                      <p>
+                        Estimated savings: ${caching.savings.toFixed(2)} / month
+                      </p>
                       <p>Illustrative estimate based on a 50% cache-hit rate.</p>
                     </div>
 
                     <div className="stat-card">
                       <span>Batch processing</span>
                       <h3>Estimate</h3>
-                      <p>Estimated savings: ${batch.savings.toFixed(2)} / month</p>
+                      <p>
+                        Estimated savings: ${batch.savings.toFixed(2)} / month
+                      </p>
                       <p>Assumes 50% of workload is batch eligible.</p>
                     </div>
 
                     <div className="stat-card">
                       <span>Committed capacity</span>
                       <h3>Ready for configuration</h3>
-                      <p>Compare eligible committed-use discounts against regular on-demand pricing.</p>
+                      <p>
+                        Compare eligible committed-use discounts against
+                        regular on-demand pricing.
+                      </p>
                     </div>
                   </div>
 
@@ -832,7 +1078,10 @@ function App() {
               {active === "Cost Analysis" && (
                 <div className="optimization-results">
                   <h3>Workload Optimization Results</h3>
-                  <p>Estimated results based on your workload and pricing assumptions.</p>
+                  <p>
+                    Estimated results based on your workload and pricing
+                    assumptions.
+                  </p>
 
                   <div className="stats-grid">
                     <div className="stat-card">

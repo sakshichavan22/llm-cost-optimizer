@@ -30,6 +30,27 @@ function validateRate(name: string, value: number) {
   }
 }
 
+function validateModel(model: ModelPricing) {
+  if (!model.name?.trim()) {
+    throw new Error("Model name is required.");
+  }
+
+  validateNonNegative("Input price", model.inputPrice);
+  validateNonNegative("Output price", model.outputPrice);
+
+  if (model.qualityTier !== undefined) {
+    validateNonNegative("Quality tier", model.qualityTier);
+  }
+
+  if (model.cacheReadPrice !== undefined) {
+    validateNonNegative("Cache read price", model.cacheReadPrice);
+  }
+
+  if (model.cacheWritePrice !== undefined) {
+    validateNonNegative("Cache write price", model.cacheWritePrice);
+  }
+}
+
 export function calculateModelCost(
   requests: number,
   inputTokens: number,
@@ -39,8 +60,7 @@ export function calculateModelCost(
   validateNonNegative("Requests", requests);
   validateNonNegative("Input tokens", inputTokens);
   validateNonNegative("Output tokens", outputTokens);
-  validateNonNegative("Input price", model.inputPrice);
-  validateNonNegative("Output price", model.outputPrice);
+  validateModel(model);
 
   return (
     requests *
@@ -50,10 +70,19 @@ export function calculateModelCost(
 }
 
 export function optimizeWorkload(input: WorkloadInput) {
+  validateNonNegative("Monthly requests", input.monthlyRequests);
+  validateNonNegative("Input tokens", input.inputTokens);
+  validateNonNegative("Output tokens", input.outputTokens);
   validateNonNegative(
     "Minimum quality tier",
     input.minimumQualityTier
   );
+
+  validateModel(input.currentModel);
+
+  if (!Array.isArray(input.availableModels)) {
+    throw new Error("Available models must be an array.");
+  }
 
   const currentCost = calculateModelCost(
     input.monthlyRequests,
@@ -66,19 +95,35 @@ export function optimizeWorkload(input: WorkloadInput) {
     (input.currentModel.qualityTier ?? 0) >=
     input.minimumQualityTier;
 
-  const eligibleModels = input.availableModels.filter(
-    (model) =>
+  const eligibleModels = input.availableModels.filter((model) => {
+    validateModel(model);
+
+    return (
       (model.qualityTier ?? 0) >= input.minimumQualityTier
-  );
+    );
+  });
 
-  // Keep the current model as an option when it meets
-  // the required quality level.
-  const candidates = currentMeetsQuality
-    ? [input.currentModel, ...eligibleModels]
-    : eligibleModels;
+  // Remove duplicate provider/model combinations.
+  const uniqueModels = new Map<string, ModelPricing>();
 
-  // If no model meets the quality requirement,
-  // keep the current model and report that limitation.
+  for (const model of eligibleModels) {
+    const key = `${model.provider ?? ""}:${model.name}`;
+
+    uniqueModels.set(key, model);
+  }
+
+  const candidates = Array.from(uniqueModels.values());
+
+  if (currentMeetsQuality) {
+    const currentKey =
+      `${input.currentModel.provider ?? ""}:${input.currentModel.name}`;
+
+    if (!uniqueModels.has(currentKey)) {
+      candidates.push(input.currentModel);
+    }
+  }
+
+  // No suitable model: keep the existing model.
   if (candidates.length === 0) {
     return {
       currentCost,
@@ -132,7 +177,8 @@ export function optimizeWorkload(input: WorkloadInput) {
         : 0,
     recommendedModel: recommended.name,
     qualityRequirementMet:
-      (recommended.qualityTier ?? 0) >= input.minimumQualityTier,
+      (recommended.qualityTier ?? 0) >=
+      input.minimumQualityTier,
   };
 }
 
@@ -149,7 +195,11 @@ export function calculateRoutingSavings(
     monthlyRequests,
     inputTokens,
     outputTokens,
-    { name: "Current", inputPrice, outputPrice }
+    {
+      name: "Current",
+      inputPrice,
+      outputPrice,
+    }
   );
 
   const routedCost = calculateModelCost(
@@ -176,7 +226,8 @@ export function calculateCachingSavings(
   inputPrice: number,
   cacheHitRate: number,
   cacheReadPrice: number,
-  cacheWritePrice = 0
+  cacheWritePrice = 0,
+  cacheWriteRate = 0
 ) {
   validateNonNegative("Requests", monthlyRequests);
   validateNonNegative("Input tokens", inputTokens);
@@ -184,31 +235,39 @@ export function calculateCachingSavings(
   validateRate("Cache hit rate", cacheHitRate);
   validateNonNegative("Cache read price", cacheReadPrice);
   validateNonNegative("Cache write price", cacheWritePrice);
+  validateRate("Cache write rate", cacheWriteRate);
+
+  const totalInputTokens = monthlyRequests * inputTokens;
 
   const originalInputCost =
-    (monthlyRequests * inputTokens * inputPrice) / 1_000_000;
+    (totalInputTokens * inputPrice) / 1_000_000;
 
-  const cachedTokens =
-    monthlyRequests * inputTokens * cacheHitRate;
-
-  const uncachedTokens =
-    monthlyRequests * inputTokens * (1 - cacheHitRate);
+  const cachedTokens = totalInputTokens * cacheHitRate;
+  const uncachedTokens = totalInputTokens * (1 - cacheHitRate);
 
   const cacheReadCost =
     (cachedTokens * cacheReadPrice) / 1_000_000;
 
-  const cacheWriteCost =
-    (cachedTokens * cacheWritePrice) / 1_000_000;
+  // Cache writes are calculated separately.
+  // They should not automatically be charged on every cache hit.
+  const cacheWriteTokens = totalInputTokens * cacheWriteRate;
+
+  const cacheWriteCostTotal =
+    (cacheWriteTokens * cacheWritePrice) / 1_000_000;
 
   const remainingInputCost =
     (uncachedTokens * inputPrice) / 1_000_000;
 
   const optimizedInputCost =
-    cacheReadCost + cacheWriteCost + remainingInputCost;
+    cacheReadCost +
+    cacheWriteCostTotal +
+    remainingInputCost;
 
   return {
     originalInputCost,
     optimizedInputCost,
+    cacheReadCost,
+    cacheWriteCost: cacheWriteCostTotal,
     savings: Math.max(
       0,
       originalInputCost - optimizedInputCost
@@ -232,7 +291,11 @@ export function calculateBatchSavings(
     monthlyRequests,
     inputTokens,
     outputTokens,
-    { name: "Current", inputPrice, outputPrice }
+    {
+      name: "Current",
+      inputPrice,
+      outputPrice,
+    }
   );
 
   const eligibleCost = originalCost * eligibleRate;
@@ -240,6 +303,7 @@ export function calculateBatchSavings(
 
   return {
     originalCost,
+    eligibleCost,
     savings,
     optimizedCost: originalCost - savings,
   };
@@ -247,15 +311,19 @@ export function calculateBatchSavings(
 
 export function calculateCommittedCapacitySavings(
   monthlyCost: number,
-  discount: number
+  discount: number,
+  committedRate = 1
 ) {
   validateNonNegative("Monthly cost", monthlyCost);
   validateRate("Commitment discount", discount);
+  validateRate("Committed capacity rate", committedRate);
 
-  const savings = monthlyCost * discount;
+  const committedCost = monthlyCost * committedRate;
+  const savings = committedCost * discount;
 
   return {
     originalCost: monthlyCost,
+    committedCost,
     savings,
     optimizedCost: monthlyCost - savings,
   };
