@@ -49,12 +49,12 @@ function App() {
   const [outputPrice, setOutputPrice] = useState(10);
   const [showCalculator, setShowCalculator] = useState(false);
 
-  // Gemini workload parsing state
   const [description, setDescription] = useState("");
   const [isParsing, setIsParsing] = useState(false);
   const [parseError, setParseError] = useState("");
   const [parsedWorkloads, setParsedWorkloads] = useState<ParsedWorkload[]>([]);
-  const [selectedWorkload, setSelectedWorkload] = useState(0);
+  const [selectedWorkload, setSelectedWorkload] = useState(-1);
+  const [appliedWorkloadName, setAppliedWorkloadName] = useState("");
 
   async function handleParseWorkload() {
     if (!description.trim()) {
@@ -65,6 +65,8 @@ function App() {
     setIsParsing(true);
     setParseError("");
     setParsedWorkloads([]);
+    setSelectedWorkload(-1);
+    setAppliedWorkloadName("");
 
     try {
       const response = await fetch("/api/parse-workload", {
@@ -87,13 +89,6 @@ function App() {
 
       setParsedWorkloads(data.workloads);
       setSelectedWorkload(0);
-
-      const first = data.workloads[0] as ParsedWorkload;
-
-      setRequests(first.monthlyRequests);
-      setInputTokens(first.inputTokens);
-      setOutputTokens(first.outputTokens);
-      setShowCalculator(true);
     } catch (error) {
       setParseError(
         error instanceof Error
@@ -105,11 +100,14 @@ function App() {
     }
   }
 
-  function applyParsedWorkload(workload: ParsedWorkload) {
+  function applyParsedWorkload(workload: ParsedWorkload, index: number) {
     setRequests(workload.monthlyRequests);
     setInputTokens(workload.inputTokens);
     setOutputTokens(workload.outputTokens);
-    setSelectedWorkload(parsedWorkloads.findIndex((w) => w.id === workload.id));
+    setSelectedWorkload(index);
+    setAppliedWorkloadName(workload.name);
+    setShowCalculator(true);
+    setActive("Overview");
   }
 
   const currentModel = {
@@ -151,7 +149,10 @@ function App() {
     outputTokens,
     currentModel,
     availableModels,
-    minimumQualityTier: 2,
+    minimumQualityTier:
+      selectedWorkload >= 0
+        ? parsedWorkloads[selectedWorkload]?.minimumQualityTier ?? 2
+        : 2,
   });
 
   const currentCost = optimization.currentCost;
@@ -236,7 +237,7 @@ function App() {
 
         <button
           type="button"
-          className="nav-item"
+          className={`nav-item ${active === "Settings" ? "active" : ""}`}
           onClick={() => setActive("Settings")}
         >
           <span className="nav-icon" aria-hidden="true">⚙</span>
@@ -315,7 +316,6 @@ function App() {
             </div>
           </div>
 
-          {/* Gemini plain-English workload intake */}
           <section className="panel" style={{ marginBottom: "24px" }}>
             <div className="panel-header">
               <div>
@@ -336,7 +336,7 @@ function App() {
               id="workload-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Example: My customer support chatbot handles 10,000 requests every month. Each request uses around 1,000 input tokens and 500 output tokens."
+              placeholder="Describe your AI application, monthly requests, input/output tokens, quality requirements, caching and batch processing needs."
               maxLength={4000}
               rows={4}
               style={{
@@ -350,7 +350,14 @@ function App() {
               }}
             />
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginTop: "12px" }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
+              marginTop: "12px"
+            }}>
               <span style={{ fontSize: "12px", color: "#737b8e" }}>
                 {description.length}/4000 characters · Gemini API
               </span>
@@ -397,7 +404,12 @@ function App() {
                       marginTop: "12px",
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
+                    <div style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      flexWrap: "wrap"
+                    }}>
                       <strong>{workload.name}</strong>
                       <span style={{ fontSize: "12px", color: "#6555c7" }}>
                         {workload.taskType}
@@ -423,7 +435,7 @@ function App() {
                       </div>
                     </div>
 
-                    {workload.inferredFields.length > 0 && (
+                    {workload.inferredFields?.length > 0 && (
                       <p style={{ fontSize: "12px", color: "#a36b17", marginTop: "10px" }}>
                         Estimated fields: {workload.inferredFields.join(", ")}
                       </p>
@@ -431,14 +443,13 @@ function App() {
 
                     <button
                       type="button"
-                      className="secondary-button"
+                      className="primary-button"
                       style={{ marginTop: "12px" }}
-                      onClick={() => {
-                        applyParsedWorkload(workload);
-                        setShowCalculator(true);
-                      }}
+                      onClick={() => applyParsedWorkload(workload, index)}
                     >
-                      Use this workload
+                      {appliedWorkloadName === workload.name
+                        ? "✓ Workload applied"
+                        : "Use this workload"}
                     </button>
                   </div>
                 ))}
@@ -451,7 +462,11 @@ function App() {
               <div className="section-heading">
                 <div>
                   <h3>Workload calculator</h3>
-                  <p>Review and edit your workload assumptions.</p>
+                  <p>
+                    {appliedWorkloadName
+                      ? `Currently using: ${appliedWorkloadName}`
+                      : "Review and edit your workload assumptions."}
+                  </p>
                 </div>
                 <button
                   type="button"
