@@ -13,8 +13,6 @@ const allowedTaskTypes = [
   "Data Extraction",
 ] as const;
 
-// Vercel Node.js request/response types.
-// These local types avoid needing the removed @vercel/node package.
 type ApiRequest = {
   method?: string;
   body?: unknown;
@@ -54,7 +52,9 @@ export default async function handler(
   res: ApiResponse
 ): Promise<void> {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Only POST requests are allowed." });
+    sendJson(res, 405, {
+      error: "Only POST requests are allowed.",
+    });
     return;
   }
 
@@ -89,6 +89,7 @@ export default async function handler(
 
     const today = new Date().toISOString().slice(0, 10);
     const forwardedFor = req.headers["x-forwarded-for"];
+
     const ip = Array.isArray(forwardedFor)
       ? forwardedFor[0]
       : forwardedFor?.split(",")[0]?.trim() || "unknown";
@@ -117,7 +118,7 @@ export default async function handler(
     const genAI = new GoogleGenerativeAI(apiKey);
 
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       generationConfig: {
         responseMimeType: "application/json",
         maxOutputTokens: 1024,
