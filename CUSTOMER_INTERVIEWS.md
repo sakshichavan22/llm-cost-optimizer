@@ -1,31 +1,51 @@
-# Customer Research — Meterline
+# Customer Interview Plan — Meterline
 
-## Research Objective
+## Objective
 
-Understand how developers and startup teams manage LLM API expenses and identify opportunities to improve cost optimization.
+Validate the problem of managing LLM API expenses and understand whether developers and startup teams need a dedicated cost optimization platform.
 
 ## Target Audience
 
-- AI application developers
-- Startup founders
-- Engineering leads
-- Teams using LLM APIs
+1. Developers integrating LLM APIs into applications.
+2. Founders of early-stage AI startups.
+3. Engineering leads responsible for AI infrastructure and API spending.
+
+## Interview Format
+
+- Number of planned interviews: 3
+- Duration: Approximately 10–15 minutes each.
+- Format: Individual conversations.
+- Method: Open-ended questions.
+- Research approach: Qualitative customer discovery.
 
 ## Interview Questions
 
-1. Which LLM providers do you use?
-2. How do you track monthly API expenses?
-3. What challenges do you face managing LLM costs?
-4. How do you decide which model to use?
-5. Have you tried caching, routing, or batch processing?
-6. What features would you expect from a cost optimization tool?
-7. What would make you trust its recommendations?
-8. Would you consider paying for this solution?
+1. What AI-powered product or application are you building?
+2. Which LLM providers do you currently use?
+3. How do you monitor your monthly API expenses?
+4. What difficulties do you face when managing LLM costs?
+5. How do you select between different models?
+6. Have you experimented with caching, routing, or batch processing?
+7. What features would help you understand and reduce API costs?
+8. What information would make you trust a cost recommendation?
+9. Would you pay for a tool that helps optimize LLM expenses?
 
-## Research Approach
+## Information to Record
 
-Conduct three individual conversations of approximately 10–15 minutes each. Record participant roles, company stages, approximate monthly LLM spending, direct quotes, unexpected findings, and resulting product improvements.
+For each actual participant, document:
+
+- Participant name or initials, with permission.
+- Professional role.
+- Company stage.
+- Approximate monthly LLM spending, if shared.
+- Three or more direct quotations.
+- Most surprising observation.
+- Product change suggested by the conversation.
 
 ## Research Integrity
 
-All findings and quotations must come from actual conversations. No fictional customer feedback or fabricated research results are included.
+All interview notes and quotations must come from genuine conversations. Participants' information and spending estimates must not be invented.
+
+## Expected Outcome
+
+Use the findings to prioritize product improvements, validate assumptions, and understand the willingness of potential customers to adopt or pay for Meterline.
