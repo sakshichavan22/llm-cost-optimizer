@@ -1,51 +1,38 @@
+# Test Documentation — Meterline
 
-# Test Documentation
+## Verified automated results
 
-## Automated Test Results
+Verification date: 21 December 2026.
 
-The project uses Vitest for automated testing.
+The latest local test output supplied for this project reported:
 
-**Latest test result:**
+- Test runner: Vitest 5.1.2
 - Test files passed: 2
-- Total tests passed: 20
-- Failed tests: 0
+- Tests passed: 28
+- Tests failed: 0
+- `src/engine/costOptimizer.test.ts`: 18 tests
+- `src/engine/workloadValidation.test.ts`: 10 tests
 
-## Cost Optimizer Tests
+The latest supplied local production-build output also completed successfully using `npm run build` (`tsc -b && vite build`).
 
-10 tests cover:
-- Model cost calculation
-- Zero-request workloads
-- Invalid workload values
-- Cheapest eligible model selection
-- Model routing savings
-- Prompt caching savings
-- Batch processing savings
-- Committed capacity savings
-- Invalid discount values
-- Invalid cache hit rates
+The user also confirmed that GitHub Actions workflow #19 for commit `7ab5744` completed successfully and that the latest Vercel deployment showed Ready.
 
-## Workload Validation Tests
+## Cost optimizer coverage
 
-10 tests cover:
-- Valid workload acceptance
-- Empty workload rejection
-- Maximum workload limit
-- Missing workload name
-- Negative request values
-- Negative input tokens
-- Negative output tokens
-- Invalid repeated-prefix rate
-- Invalid batch eligibility rate
-- Invalid quality tier
+The 18 cost optimizer tests cover model cost calculations, zero-request workloads, invalid model/workload values, quality-eligible model selection, the no-eligible-model case, routing savings, caching estimates including separate cache read/write costs, batch savings and eligibility, committed-capacity savings, and invalid rate/quality inputs.
 
-## Production Build
+## Workload validation coverage
 
-The following command completed successfully:
+The 10 workload validation tests cover valid and invalid workload inputs, empty/missing fields, request and token bounds, repeated-prefix rate, batch eligibility rate, and quality-tier validation.
 
-`npm run build`
+## Commands to reproduce
 
-TypeScript compilation and Vite production build both passed.
+```bash
+npm run lint
+npm test
+npm run build
+```
 
-## Limitations
+## Scope and limitations
 
-These tests cover the current calculation and validation modules. They do not constitute end-to-end browser testing or live provider API testing.
+These are automated unit tests for the validation and cost-engine modules. They are not end-to-end browser tests, load tests, security penetration tests, live provider billing tests, or proof that configured pricing is current. The test suite does not verify the accuracy of savings assumptions against a provider's billing system.

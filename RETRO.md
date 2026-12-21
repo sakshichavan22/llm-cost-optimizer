@@ -1,39 +1,29 @@
 # Project Retrospective — Meterline
 
-## What Went Well
+## Hardest challenge
 
-- Successfully created the React and TypeScript application.
-- Developed the main dashboard and cost calculator.
-- Separated cost optimization logic from the user interface.
-- Added workload input validation.
-- Configured Vitest and achieved 10 passing automated tests.
+The most challenging part was connecting the natural-language workload intake to the existing calculator while keeping the extracted data structured and validated. The workflow needed a clear separation between describing a workload, reviewing the extracted fields, and explicitly applying those fields to the cost calculation.
 
-## Challenges
+## A decision that mattered
 
-- Understanding the project requirements and breaking them into smaller tasks.
-- Organizing the application into reusable modules.
-- Handling workload validation and TypeScript types.
-- Balancing dashboard development with engineering and documentation requirements.
+Keeping the cost optimizer in a separate TypeScript module made the calculation logic easier to test independently of the React interface. This separation helped expand the test suite without requiring UI changes for every calculation case.
 
-## What I Learned
+## Prompt development
 
-- How React and TypeScript work together.
-- How to structure a frontend project.
-- How to calculate estimated LLM API costs.
-- How to validate user inputs.
-- How to write and run automated tests.
+The workload-intake prompt was designed to extract workload fields rather than calculate costs or choose a model. The intended safeguards are to avoid inventing missing values, return structured data, and validate the result before it is used. The prompt and schema should continue to be tested against ambiguous and incomplete user descriptions.
 
-## AI Tool Usage
+## Use of AI coding tools
 
-AI assistance was used to understand requirements, explain implementation steps, help write and review code, and prepare documentation. The generated code was integrated and tested during development.
+AI assistance was used to explain requirements, help draft and revise code, troubleshoot errors, and prepare documentation. Generated suggestions were not treated as automatically correct: changes were run through the local test suite and production build, and the GitHub Actions lint failure was investigated and corrected before the successful workflow #19.
 
-## What Needs Improvement
+## What was learned
 
-- Verify all model prices against official provider sources.
-- Expand automated testing to cover the cost optimization engine.
-- Complete backend integration and security controls.
-- Deploy the application and perform accessibility and performance testing.
+The project provided practical experience with React, TypeScript, API integration, input validation, cost-estimation logic, unit testing, Git workflows, CI, and deployment. It also showed the importance of checking assumptions and keeping documentation aligned with the actual implementation.
 
-## Next Steps
+## What remains to improve
 
-Focus on completing the optimization workflow, verifying pricing, adding the remaining tests, and preparing a working deployment.
+The current model catalogue and pricing need broader independent verification. The cost model should be compared with provider-specific pricing rules and benchmark evidence. Persistent storage, shareable reports, transactional email, CSV import, distributed rate limiting, and a hard global API-spend cap are not implemented. End-to-end, accessibility, performance, and security testing also remain necessary before production use.
+
+## Self-assessment
+
+The result is a working prototype with a deployed interface, Gemini workload extraction, a separated cost engine, automated unit tests, and CI. It is not yet a production-ready cost optimization platform. The next stage should prioritize pricing accuracy, stronger backend controls, persistent data, and user validation.
