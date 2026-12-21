@@ -94,10 +94,8 @@ function App() {
         JSON.stringify(savedWorkloads)
       );
     } catch {
-      setParseError(
-        "Unable to save workloads in this browser. Check available storage."
-      );
-    }
+  // Browser storage may be unavailable; keep workloads in memory.
+}
   }, [savedWorkloads]);
 
   async function handleParseWorkload() {
