@@ -237,3 +237,29 @@ describe("Cost optimizer engine", () => {
     ).toThrow();
   });
 });
+  it("does not add independent optimization savings to model savings", () => {
+    const result = optimizeWorkload({
+      monthlyRequests: 1000,
+      inputTokens: 1000,
+      outputTokens: 500,
+      currentModel: {
+        name: "Expensive Model",
+        inputPrice: 10,
+        outputPrice: 20,
+        qualityTier: 3,
+      },
+      availableModels: [
+        {
+          name: "Cheaper Model",
+          inputPrice: 5,
+          outputPrice: 10,
+          qualityTier: 3,
+        },
+      ],
+      minimumQualityTier: 3,
+    });
+
+    expect(result.currentCost).toBe(20);
+    expect(result.optimizedCost).toBe(10);
+    expect(result.monthlySavings).toBe(10);
+  });

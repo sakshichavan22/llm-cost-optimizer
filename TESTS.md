@@ -4,22 +4,22 @@
 
 Verification date: 21 December 2026.
 
-The latest local test output supplied for this project reported:
+The latest local test output reported:
 
 - Test runner: Vitest 5.1.2
 - Test files passed: 2
-- Tests passed: 28
+- Tests passed: 29
 - Tests failed: 0
-- `src/engine/costOptimizer.test.ts`: 18 tests
+- `src/engine/costOptimizer.test.ts`: 19 tests
 - `src/engine/workloadValidation.test.ts`: 10 tests
 
-The latest supplied local production-build output also completed successfully using `npm run build` (`tsc -b && vite build`).
+The latest local production build completed successfully using `npm run build` (`tsc -b && vite build`). The ESLint check also completed successfully using `npm run lint`.
 
-The user also confirmed that GitHub Actions workflow #19 for commit `7ab5744` completed successfully and that the latest Vercel deployment showed Ready.
+GitHub Actions workflow #19 for commit `7ab5744` previously completed successfully, and the latest Vercel deployment showed Ready.
 
 ## Cost optimizer coverage
 
-The 18 cost optimizer tests cover model cost calculations, zero-request workloads, invalid model/workload values, quality-eligible model selection, the no-eligible-model case, routing savings, caching estimates including separate cache read/write costs, batch savings and eligibility, committed-capacity savings, and invalid rate/quality inputs.
+The 19 cost optimizer tests cover model cost calculations, zero-request workloads, invalid model/workload values, quality-eligible model selection, the no-eligible-model case, routing savings, caching estimates including separate cache read/write costs, batch savings and eligibility, committed-capacity savings, invalid rate/quality inputs, and a regression test for model cost and savings calculations.
 
 ## Workload validation coverage
 
